@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%2322c55e' width='100' height='100'/><text y='75' font-size='80' text-anchor='middle' x='50'>💪</text></svg>">
+  <title>Level Up – 12 Week Habit Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    html { touch-action: manipulation; }
+    body { overscroll-behavior-y: none; }
+    .progress { height: 10px; background: #171717; border-radius: 9999px; overflow: hidden; }
+    .progress > div { height: 100%; background: #22c55e; transition: width 0.3s ease; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+    .animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+  </style>
+</head>
+<body class="min-h-screen bg-black text-white">
+  <header class="border-b border-neutral-800 sticky top-0 bg-black/95 backdrop-blur z-10">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex gap-2 items-center">
+      <div class="text-lg sm:text-xl font-bold">💪 Level Up <span class="text-green-500">•</span></div>
+      <div class="ml-auto flex items-center gap-2 text-xs sm:text-sm">
+        <button id="switchUser" class="px-3 py-1.5 sm:px-4 sm:py-2 border border-green-500 rounded-lg hover:bg-green-500/10 active:bg-green-500/20">Change</button>
+        <button id="menuBtn" class="px-3 py-1.5 sm:px-4 sm:py-2 border border-green-500 rounded-lg hover:bg-green-500/10 active:bg-green-500/20">Menu</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MENU MODAL -->
+  <div id="menuModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur z-50 flex items-center justify-center p-4">
+    <div class="bg-neutral-900 border border-neutral-700 rounded-2xl p-6 max-w-md w-full max-h-[80vh] overflow-auto">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-bold">Menu</h2>
+        <button id="closeMenu" class="text-neutral-400 hover:text-white text-2xl">&times;</button>
+      </div>
+      <div class="space-y-2">
+        <button id="exportBtn" class="w-full px-4 py-3 border border-green-500 rounded-lg hover:bg-green-500/10 active:bg-green-500/20 text-left">📤 Export Data</button>
+        <label class="w-full px-4 py-3 border border-green-500 rounded-lg hover:bg-green-500/10 active:bg-green-500/20 text-left block cursor-pointer">
+          📥 Import Data<input id="importInput" type="file" accept="application/json" class="hidden">
+        </label>
+        <button id="resetDay" class="w-full px-4 py-3 border border-yellow-500 text-yellow-500 rounded-lg hover:bg-yellow-500/10 active:bg-yellow-500/20 text-left">🔄 Reset Today's Quests</button>
+        <button id="viewHistory" class="w-full px-4 py-3 border border-blue-500 text-blue-500 rounded-lg hover:bg-blue-500/10 active:bg-blue-500/20 text-left">📊 View History</button>
+        <button id="installPWA" class="w-full px-4 py-3 border border-purple-500 text-purple-500 rounded-lg hover:bg-purple-500/10 active:bg-purple-500/20 text-left hidden">📱 Install App</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY MODAL -->
+  <div id="historyModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur z-50 flex items-center justify-center p-4">
+    <div class="bg-neutral-900 border border-neutral-700 rounded-2xl p-6 max-w-2xl w-full max-h-[80vh] overflow-auto">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-bold">📊 History</h2>
+        <button id="closeHistory" class="text-neutral-400 hover:text-white text-2xl">&times;</button>
+      </div>
+      <div id="historyContent" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- AUTH / USER PICKER -->
+  <section id="auth" class="max-w-4xl mx-auto p-4">
+    <div class="border border-neutral-800 rounded-xl bg-black p-4 sm:p-6">
+      <h1 class="text-2xl font-bold mb-2">💪 Welcome to Level Up</h1>
+      <p class="text-sm text-neutral-400 mb-4">Track your fitness journey. Build habits. Level up your life.</p>
+      <div class="flex flex-col sm:flex-row gap-2 mb-4">
+        <input id="username" class="flex-1 bg-neutral-900 border border-neutral-700 rounded-lg px-4 py-2.5 text-base" placeholder="Enter your username"/>
+        <button id="loginBtn" class="px-6 py-2.5 bg-green-500 text-black font-bold rounded-lg hover:bg-green-600 active:bg-green-700">Continue</button>
+      </div>
+      <div id="knownUsers" class="text-sm text-neutral-400"></div>
+      
+      <div class="mt-6 p-4 bg-neutral-900 rounded-lg border border-neutral-800">
+        <h3 class="font-semibold text-green-500 mb-2">🔔 About Notifications</h3>
+        <p class="text-xs text-neutral-400 leading-relaxed">This app uses browser notifications. On iOS, add to Home Screen for best experience. Notifications work when the app is open or in background on Android.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- APP -->
+  <main id="app" class="max-w-4xl mx-auto p-4 pb-8 hidden">
+    <!-- NOTIFICATION BANNER -->
+    <div id="notifBanner" class="mb-4 p-4 bg-green-500/10 border border-green-500 rounded-xl hidden">
+      <div class="flex items-start gap-3">
+        <div class="text-2xl">🔔</div>
+        <div class="flex-1">
+          <h3 class="font-bold text-green-500 mb-1">Enable Notifications</h3>
+          <p class="text-sm text-neutral-300 mb-3">Get reminders for workouts, protein intake, and sleep schedule.</p>
+          <div class="flex gap-2">
+            <button id="enableNotifsBanner" class="px-4 py-2 bg-green-500 text-black font-semibold rounded-lg hover:bg-green-600 active:bg-green-700 text-sm">Enable Now</button>
+            <button id="dismissBanner" class="px-4 py-2 border border-neutral-600 rounded-lg hover:bg-neutral-800 text-sm">Later</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- IGF-1 PLAN -->
+    <section class="border border-neutral-800 rounded-xl bg-black p-4 mb-4">
+      <div class="flex items-center gap-2 mb-3">
+        <h2 class="text-base sm:text-lg font-bold">🎯 IGF-1 Playbook (12 weeks)</h2>
+        <button id="applyPlan" class="ml-auto px-3 py-1.5 sm:px-4 sm:py-2 text-xs sm:text-sm border border-green-500 rounded-lg hover:bg-green-500/10 active:bg-green-500/20">Apply plan</button>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+        <div>
+          <div class="font-semibold text-green-500 mb-2">🍽️ Targets</div>
+          <ul class="list-disc pl-5 space-y-1 text-neutral-300">
+            <li>Calories: 2,850–2,950 kcal</li>
+            <li>Protein: 1.8–2.1 g/kg (≈160 g)</li>
+            <li>Carbs: 3.5–5 g/kg (≈320–380 g)</li>
+            <li>Fat: rest (≈70–90 g)</li>
+            <li>Casein: 30–40 g at bedtime</li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-semibold text-green-500 mb-2">🏋️ Training (3×/week)</div>
+          <details open class="mb-2"><summary class="cursor-pointer text-green-400 font-medium">Workout A</summary>
+            <ul class="list-disc pl-5 mt-1 text-neutral-300 text-xs">
+              <li>Squat 4×6–8</li><li>Bench 4×6–8</li><li>Barbell row 3×8–10</li><li>OHP 3×6–8</li>
+            </ul>
+          </details>
+          <details class="mb-2"><summary class="cursor-pointer text-green-400 font-medium">Workout B</summary>
+            <ul class="list-disc pl-5 mt-1 text-neutral-300 text-xs">
+              <li>Deadlift 3×4–6</li><li>Pull-up/Pulldown 4×6–10</li><li>Incline DB press 3×8–10</li><li>Lunges 3×10/side</li>
+            </ul>
+          </details>
+          <details><summary class="cursor-pointer text-green-400 font-medium">Workout C</summary>
+            <ul class="list-disc pl-5 mt-1 text-neutral-300 text-xs">
+              <li>Front squat/Leg press 4×6–10</li><li>RDL 3×6–8</li><li>Dips 3×6–10</li><li>Seated cable row 3×8–12</li>
+            </ul>
+          </details>
+        </div>
+        <div>
+          <div class="font-semibold text-green-500 mb-2">📅 Phases</div>
+          <ol class="list-decimal pl-5 space-y-1 text-neutral-300 text-xs">
+            <li>Weeks 1–4: technique + moderate volume</li>
+            <li>Weeks 5–8: heavy-clean hypertrophy</li>
+            <li>Weeks 9–11: intensity (RIR 1–2)</li>
+            <li>Week 12: deload + evaluate</li>
+          </ol>
+        </div>
+      </div>
+      <p class="text-xs text-neutral-500 mt-3">💡 Rule: if weight stalls 14 days → +150–200 kcal (carbs). Aim +0.2–0.4 kg/week.</p>
+    </section>
+
+    <!-- TOP CARDS -->
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
+      <div class="border border-neutral-800 rounded-xl bg-black p-4">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <div class="text-xs text-neutral-500">Level</div>
+            <div id="level" class="text-3xl font-bold text-green-500">1</div>
+          </div>
+          <div class="text-right flex-1 ml-4">
+            <div class="text-xs text-neutral-500 mb-1">XP</div>
+            <div class="progress"><div id="xpBar" style="width:0%"></div></div>
+            <div id="xpLabel" class="text-xs text-neutral-500 mt-1">0 / 100</div>
+          </div>
+        </div>
+        <div class="text-sm text-neutral-400">
+          🔥 Streak: <span id="streak" class="text-green-500 font-semibold">0</span> days<br>
+          🏆 Week wins: <span id="wins" class="text-green-500 font-semibold">0</span>/12
+        </div>
+      </div>
+      
+      <div class="border border-neutral-800 rounded-xl bg-black p-4">
+        <div class="text-xs text-neutral-500 mb-1">📅 Today</div>
+        <div class="text-lg font-semibold mb-3" id="todayStr">—</div>
+        <div class="grid grid-cols-3 gap-2 text-xs sm:text-sm">
+          <button class="px-2 py-2 border border-green-500 rounded-lg hover:bg-green-500/10 active:bg-green-500/20" data-quick="workout">✓ Workout</button>
+          <button class="px-2 py-2 border border-green-500 rounded-lg hover:bg-green-500/10 active:bg-green-500/20" data-quick="protein">✓ Protein</button>
+          <button class="px-2 py-2 border border-green-500 rounded-lg hover:bg-green-500/10 active:bg-green-500/20" data-quick="sleep">✓ Sleep</button>
+        </div>
+      </div>
+      
+      <div class="border border-neutral-800 rounded-xl bg-black p-4 sm:col-span-2 lg:col-span-1">
+        <div class="flex items-center justify-between mb-2">
+          <div>
+            <div class="text-xs text-neutral-500">🍴 Daily Calories</div>
+            <div class="text-xl font-semibold" id="kcalNow">2900 kcal</div>
+          </div>
+          <button id="editTargets" class="px-4 py-2 text-sm border border-green-500 rounded-lg hover:bg-green-500/10 active:bg-green-500/20">Edit</button>
+        </div>
+        <div class="progress mb-1"><div id="kcalBar" style="width:0%"></div></div>
+        <div class="text-xs text-neutral-500">Target: +0.2–0.4 kg/week</div>
+      </div>
+    </div>
+
+    <!-- QUESTS -->
+    <section class="border border-neutral-800 rounded-xl bg-black p-4 mb-4">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2 mb-3">
+        <h2 class="text-base sm:text-lg font-bold">⚔️ Daily Quests</h2>
+        <span class="text-xs px-3 py-1 border border-neutral-700 rounded-full text-neutral-400 w-fit">3×/week workout = win</span>
+        <button id="addQuest" class="sm:ml-auto px-4 py-2 text-sm border border-green-500 rounded-lg hover:bg-green-500/10 active:bg-green-500/20 w-fit">+ Add Quest</button>
+      </div>
+      <div id="quests" class="space-y-2"></div>
+      <div class="mt-3 text-xs text-neutral-500">💡 Tip: Complete 2+ daily quests to maintain streak. Badges at 3, 7, 14, 30 days.</div>
+    </section>
+
+    <!-- PHOTO LOG -->
+    <section class="border border-neutral-800 rounded-xl bg-black p-4 mb-4">
+      <h3 class="font-bold mb-3">📸 Progress Photos</h3>
+      <div class="flex gap-2 mb-3">
+        <input id="photoInput" type="file" accept="image/*" capture="environment" class="hidden">
+        <button id="takePhoto" class="px-4 py-2 bg-green-500 text-black font-semibold rounded-lg hover:bg-green-600 active:bg-green-700">📷 Add Photo</button>
+        <button id="comparePhotos" class="px-4 py-2 border border-green-500 rounded-lg hover:bg-green-500/10 active:bg-green-500/20">Compare</button>
+      </div>
+      <div id="photoGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+    </section>
+
+    <!-- REMINDERS & STATS -->
+    <section class="grid sm:grid-cols-2 gap-4 mb-4">
+      <div class="border border-neutral-800 rounded-xl bg-black p-4">
+        <h3 class="font-bold mb-3">⏰ Daily Reminders</h3>
+        <div class="space-y-3 text-sm">
+          <div class="flex items-center gap-2">
+            <label class="w-28 text-neutral-400">🏋️ Workout</label>
+            <input id="rmWorkout" type="time" class="flex-1 bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2" value="18:00">
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="w-28 text-neutral-400">🥩 Protein</label>
+            <input id="rmProtein" type="time" class="flex-1 bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2" value="21:00">
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="w-28 text-neutral-400">😴 Sleep</label>
+            <input id="rmSleep" type="time" class="flex-1 bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2" value="23:00">
+          </div>
+        </div>
+        <div class="mt-4 flex flex-col gap-2">
+          <button id="enableNotifs" class="px-4 py-2 text-sm bg-green-500 text-black font-semibold rounded-lg hover:bg-green-600 active:bg-green-700">
+            <span id="notifStatus">🔔 Enable Notifications</span>
+          </button>
+          <button id="saveReminders" class="px-4 py-2 text-sm border border-green-500 rounded-lg hover:bg-green-500/10 active:bg-green-500/20">💾 Save Times</button>
+        </div>
+        <div class="mt-3 p-3 bg-neutral-900 rounded-lg">
+          <p class="text-xs text-neutral-400 leading-relaxed">
+            <strong class="text-green-500">iOS:</strong> Add to Home Screen for notifications.<br>
+            <strong class="text-green-500">Android:</strong> Works in browser & installed app.
+          </p>
+        </div>
+      </div>
+      
+      <div class="border border-neutral-800 rounded-xl bg-black p-4">
+        <h3 class="font-bold mb-3">📊 This Week</h3>
+        <div id="stats" class="grid grid-cols-2 gap-3 mb-4"></div>
+        
+        <div class="pt-3 border-t border-neutral-800">
+          <h4 class="text-sm font-semibold mb-2 text-neutral-400">Quick Actions</h4>
+          <div class="space-y-2">
+            <button id="logMeal" class="w-full px-3 py-2 text-sm border border-neutral-700 rounded-lg hover:bg-neutral-800 text-left">🍽️ Log Meal</button>
+            <button id="logWater" class="w-full px-3 py-2 text-sm border border-neutral-700 rounded-lg hover:bg-neutral-800 text-left">💧 Log Water</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NUTRITION TRACKING -->
+    <section class="border border-neutral-800 rounded-xl bg-black p-4 mb-4">
+      <h3 class="font-bold mb-3">🍽️ Today's Nutrition</h3>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
+        <div class="p-3 bg-neutral-900 rounded-lg">
+          <div class="text-xs text-neutral-500">Protein</div>
+          <div class="text-lg font-bold text-green-500"><span id="proteinCount">0</span>g</div>
+          <div class="text-xs text-neutral-600">/ 160g</div>
+        </div>
+        <div class="p-3 bg-neutral-900 rounded-lg">
+          <div class="text-xs text-neutral-500">Carbs</div>
+          <div class="text-lg font-bold text-blue-500"><span id="carbCount">0</span>g</div>
+          <div class="text-xs text-neutral-600">/ 350g</div>
+        </div>
+        <div class="p-3 bg-neutral-900 rounded-lg">
+          <div class="text-xs text-neutral-500">Fat</div>
+          <div class="text-lg font-bold text-yellow-500"><span id="fatCount">0</span>g</div>
+          <div class="text-xs text-neutral-600">/ 80g</div>
+        </div>
+        <div class="p-3 bg-neutral-900 rounded-lg">
+          <div class="text-xs text-neutral-500">Water</div>
+          <div class="text-lg font-bold text-cyan-500"><span id="waterCount">0</span>L</div>
+          <div class="text-xs text-neutral-600">/ 3L</div>
+        </div>
+      </div>
+      <div id="meals" class="space-y-2 text-sm"></div>
+    </section>
+
+    <!-- WEIGHT & BADGES -->
+    <section class="grid sm:grid-cols-2 gap-4">
+      <div class="border border-neutral-800 rounded-xl bg-black p-4">
+        <h3 class="font-bold mb-3">⚖️ Weight Log</h3>
+        <div class="flex gap-2 mb-3">
+          <input id="wKg" type="number" step="0.1" placeholder="kg" class="flex-1 bg-neutral-900 border border-neutral-700 rounded-lg px-4 py-2" />
+          <button id="addWeight" class="px-6 py-2 bg-green-500 text-black font-semibold rounded-lg hover:bg-green-600 active:bg-green-700">Add</button>
+        </div>
+        <div id="weightChart" class="mb-3 h-32 bg-neutral-900 rounded-lg flex items-center justify-center text-neutral-600 text-sm">
+          Chart shows after 3+ entries
+        </div>
+        <ul id="weights" class="text-sm space-y-1 max-h-32 overflow-auto text-neutral-400"></ul>
+      </div>
+      
+      <div class="border border-neutral-800 rounded-xl bg-black p-4">
+        <h3 class="font-bold mb-3">🏅 Achievements</h3>
+        <div id="badges" class="flex flex-wrap gap-2 mb-4"></div>
+        
+        <div class="pt-3 border-t border-neutral-800">
+          <div class="text-xs text-neutral-500 mb-2">Next milestone:</div>
+          <div id="nextMilestone" class="text-sm text-neutral-300"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+    const today=()=>new Date().toISOString().slice(0,10);
+    const beep=()=>{ try{ const a=new (window.AudioContext||window.webkitAudioContext)(); const o=a.createOscillator(); const g=a.createGain(); o.type='sine'; o.frequency.value=880; o.connect(g); g.connect(a.destination); g.gain.value=.03; o.start(); setTimeout(()=>{o.stop(); a.close();},300);}catch(e){} };
+
+    const NS='igfGame.v2';
+    const usersIndexKey=`${NS}.users`;
+    const userKey=u=>`${NS}.user.${u}`;
+
+    function getUsers(){ try{ return JSON.parse(localStorage.getItem(usersIndexKey))||[] }catch{ return [] } }
+    function setUsers(list){ localStorage.setItem(usersIndexKey, JSON.stringify(list)); }
+    function loadUser(u){ const raw=localStorage.getItem(userKey(u)); if(!raw) return null; try{ return JSON.parse(raw) }catch{ return null } }
+    function saveUser(u,data){ if(!getUsers().includes(u)){ setUsers([...getUsers(), u]) } localStorage.setItem(userKey(u), JSON.stringify(data)); }
+
+    function defaultState(u){ return {
+      username:u, created: today(), xp:0, level:1, streak:0, wins:0,
+      kcalTarget:2900, proteinTarget:160, carbTarget:350, fatTarget:80, waterTarget:3,
+      reminders:{workout:'18:00', protein:'21:00', sleep:'23:00', enabled:false},
+      quests:[
+        {key:'workout', name:'Workout (3×/week)', type:'weekly', done:false},
+        {key:'protein', name:'Protein target', type:'daily', done:false},
+        {key:'sleep', name:'Sleep 7.5h', type:'daily', done:false},
+      ],
+      weights:[], daily: {}, badges:[], photos:[], meals:[], todayNutrition:{protein:0,carbs:0,fat:0,water:0}
+    } }
+
+    let USER=null;
+    let deferredPrompt = null;
+
+    // PWA Install
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      $('#installPWA').classList.remove('hidden');
+    });
+
+    $('#installPWA')?.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      $('#installPWA').classList.add('hidden');
+    });
+
+    // Menu
+    $('#menuBtn').onclick = () => $('#menuModal').classList.remove('hidden');
+    $('#closeMenu').onclick = () => $('#menuModal').classList.add('hidden');
+
+    // History
+    $('#viewHistory').onclick = () => {
+      const content = $('#historyContent');
+      content.innerHTML = '';
+      
+      // Weekly stats
+      const weeks = Object.keys(USER.daily).filter(k=>k.includes('-')).sort().reverse().slice(0,8);
+      weeks.forEach(wk => {
+        const data = USER.daily[wk];
+        const div = document.createElement('div');
+        div.className = 'p-3 bg-neutral-800 rounded-lg';
+        div.innerHTML = `<div class="font-semibold text-green-500">Week ${wk}</div><div class="text-sm text-neutral-400">Workouts: ${data.w||0}</div>`;
+        content.appendChild(div);
+      });
+      
+      $('#menuModal').classList.add('hidden');
+      $('#historyModal').classList.remove('hidden');
+    };
+    $('#closeHistory').onclick = () => $('#historyModal').classList.add('hidden');
+
+    // Reset Day
+    $('#resetDay').onclick = () => {
+      if(!confirm('Reset all quests for today?')) return;
+      USER.quests.forEach(q => q.done = false);
+      USER.todayNutrition = {protein:0,carbs:0,fat:0,water:0};
+      save(); hydrate();
+      $('#menuModal').classList.add('hidden');
+    };
+
+    function refreshKnown(){ 
+      const list=getUsers(); 
+      $('#knownUsers').innerHTML = list.length? 
+        ('Known users: '+list.map(u=>`<button class="px-4 py-2 mt-2 mr-2 border border-green-500 rounded-lg hover:bg-green-500/10 active:bg-green-500/20" data-pick="${u}">${u}</button>`).join('')) : 
+        'No users yet.'; 
+      $$('[data-pick]').forEach(b=>b.onclick=()=>loginAs(b.dataset.pick)); 
+    }
+
+    function loginAs(u){ 
+      let st = loadUser(u); 
+      if(!st) st=defaultState(u); 
+      USER=st; 
+      saveUser(u, USER); 
+      $('#auth').classList.add('hidden'); 
+      $('#app').classList.remove('hidden'); 
+      hydrate(); 
+      checkNotificationBanner();
+    }
+
+    $('#loginBtn').onclick=()=>{ const u=$('#username').value.trim(); if(!u) return alert('Pick a
